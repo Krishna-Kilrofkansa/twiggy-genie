@@ -389,25 +389,16 @@ export async function seedCatalogIfEmpty(db: DbClient, force = false): Promise<{
     await db.exec('BEGIN TRANSACTION;');
   }
   try {
-    for (const r of restaurants) {
-      const check = detectPromptInjection(r.description);
-      if (check.flagged) flaggedInjections++;
-      await db.run(
-        `INSERT INTO restaurants (id, name, city, cuisine, description, lat, lng, rating, open_hours, is_open, price_band, injection_flagged)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-         ON CONFLICT (id) DO UPDATE SET
-           name = EXCLUDED.name,
-           city = EXCLUDED.city,
-           cuisine = EXCLUDED.cuisine,
-           description = EXCLUDED.description,
-           lat = EXCLUDED.lat,
-           lng = EXCLUDED.lng,
-           rating = EXCLUDED.rating,
-           open_hours = EXCLUDED.open_hours,
-           is_open = EXCLUDED.is_open,
-           price_band = EXCLUDED.price_band,
-           injection_flagged = EXCLUDED.injection_flagged`,
-        [
+    // Batch restaurants (60/chunk) so remote Postgres seeds in <2s instead of 3,120 round-trips
+    const rBatchSize = 60;
+    for (let i = 0; i < restaurants.length; i += rBatchSize) {
+      const chunk = restaurants.slice(i, i + rBatchSize);
+      const values: unknown[] = [];
+      const tuples = chunk.map((r) => {
+        const check = detectPromptInjection(r.description);
+        if (check.flagged) flaggedInjections++;
+        const base = values.length;
+        values.push(
           r.id,
           r.name,
           r.city,
@@ -420,26 +411,36 @@ export async function seedCatalogIfEmpty(db: DbClient, force = false): Promise<{
           r.is_open ? 1 : 0,
           r.price_band,
           check.flagged ? 1 : 0,
-        ],
+        );
+        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}, $${base + 9}, $${base + 10}, $${base + 11}, $${base + 12})`;
+      });
+      await db.run(
+        `INSERT INTO restaurants (id, name, city, cuisine, description, lat, lng, rating, open_hours, is_open, price_band, injection_flagged)
+         VALUES ${tuples.join(', ')}
+         ON CONFLICT (id) DO UPDATE SET
+           name = EXCLUDED.name,
+           city = EXCLUDED.city,
+           cuisine = EXCLUDED.cuisine,
+           description = EXCLUDED.description,
+           lat = EXCLUDED.lat,
+           lng = EXCLUDED.lng,
+           rating = EXCLUDED.rating,
+           open_hours = EXCLUDED.open_hours,
+           is_open = EXCLUDED.is_open,
+           price_band = EXCLUDED.price_band,
+           injection_flagged = EXCLUDED.injection_flagged`,
+        values,
       );
     }
 
-    for (const d of dishes) {
-      const normalized = normalizeAllergens(d.allergens);
-      await db.run(
-        `INSERT INTO dishes (id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens_json, price, prep_minutes, rating)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (id) DO UPDATE SET
-           restaurant_id = EXCLUDED.restaurant_id,
-           name = EXCLUDED.name,
-           veg_type = EXCLUDED.veg_type,
-           jain_friendly = EXCLUDED.jain_friendly,
-           spice_level = EXCLUDED.spice_level,
-           allergens_json = EXCLUDED.allergens_json,
-           price = EXCLUDED.price,
-           prep_minutes = EXCLUDED.prep_minutes,
-           rating = EXCLUDED.rating`,
-        [
+    const dBatchSize = 100;
+    for (let i = 0; i < dishes.length; i += dBatchSize) {
+      const chunk = dishes.slice(i, i + dBatchSize);
+      const values: unknown[] = [];
+      const tuples = chunk.map((d) => {
+        const normalized = normalizeAllergens(d.allergens);
+        const base = values.length;
+        values.push(
           d.id,
           d.restaurant_id,
           d.name,
@@ -450,7 +451,23 @@ export async function seedCatalogIfEmpty(db: DbClient, force = false): Promise<{
           d.price,
           d.prep_minutes,
           d.rating,
-        ],
+        );
+        return `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}, $${base + 6}, $${base + 7}, $${base + 8}, $${base + 9}, $${base + 10})`;
+      });
+      await db.run(
+        `INSERT INTO dishes (id, restaurant_id, name, veg_type, jain_friendly, spice_level, allergens_json, price, prep_minutes, rating)
+         VALUES ${tuples.join(', ')}
+         ON CONFLICT (id) DO UPDATE SET
+           restaurant_id = EXCLUDED.restaurant_id,
+           name = EXCLUDED.name,
+           veg_type = EXCLUDED.veg_type,
+           jain_friendly = EXCLUDED.jain_friendly,
+           spice_level = EXCLUDED.spice_level,
+           allergens_json = EXCLUDED.allergens_json,
+           price = EXCLUDED.price,
+           prep_minutes = EXCLUDED.prep_minutes,
+           rating = EXCLUDED.rating`,
+        values,
       );
     }
 
