@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-obsidian: #0f0d0b;
+  --color-surface: #171411;
+  --color-surface-2: #201b17;
+  --color-surface-3: #2a241e;
+  --color-border-warm: #332c25;
+  --color-saffron: #ff6b2b;
+  --color-saffron-light: #ff914d;
+  --color-ivory: #f7f3ee;
+  --color-sand: #a89f94;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3128 transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: radial-gradient(circle at 12% 0%, rgba(255, 107, 43, 0.08), transparent 40%),
+    radial-gradient(circle at 88% 100%, rgba(16, 185, 129, 0.05), transparent 36%),
+    #0f0d0b;
+  min-height: 100vh;
+}
+
+.prose-chat p {
+  margin: 0.35rem 0;
+  line-height: 1.55;
+}
+.prose-chat p:first-child {
+  margin-top: 0;
+}
+.prose-chat p:last-child {
+  margin-bottom: 0;
+}
+.prose-chat strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+.prose-chat ul,
+.prose-chat ol {
+  margin: 0.4rem 0 0.4rem 1.25rem;
+  list-style: disc;
+}
+.prose-chat blockquote {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 0 0.5rem 0.5rem 0;
+  font-size: 0.875rem;
+  color: #fde68a;
+}
+.prose-chat code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+}
