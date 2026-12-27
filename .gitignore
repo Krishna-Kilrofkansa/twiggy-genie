@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.local
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+coverage/
+evals/last_run.log
+.DS_Store
+Thumbs.db
+twiggy_genie_v1/
